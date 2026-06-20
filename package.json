@@ -1,0 +1,49 @@
+{
+  "name": "vmonitor",
+  "version": "1.0.0",
+  "private": true,
+  "description": "OSV-based, multi-ecosystem dependency vulnerability monitoring for GitHub repositories.",
+  "homepage": "https://github.com/erlete/vmonitor#readme",
+  "bugs": {
+    "url": "https://github.com/erlete/vmonitor/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/erlete/vmonitor.git"
+  },
+  "license": "Apache-2.0",
+  "author": "Paulo Sánchez (@erlete)",
+  "workspaces": [
+    "frontend",
+    "backend"
+  ],
+  "scripts": {
+    "postinstall": "node scripts/postinstall.mjs",
+    "qa": "run-s qa:format qa:usage qa:compile",
+    "qa:ci": "run-s qa:format qa:usage qa:compile",
+    "qa:compile": "npm run qa:compile --workspaces --if-present",
+    "qa:fix": "run-s qa:format:fix",
+    "qa:format": "prettier --check --cache .",
+    "qa:format:fix": "prettier --write --cache .",
+    "qa:usage": "knip --max-issues=0 --cache",
+    "qa:usage:fix": "knip --fix --max-issues=0 --cache"
+  },
+  "overrides": {
+    "postcss": "^8.5.15"
+  },
+  "devDependencies": {
+    "@ianvs/prettier-plugin-sort-imports": "4.7.0",
+    "@types/node": "24.10.2",
+    "chokidar": "^5.0.0",
+    "knip": "5.73.4",
+    "lefthook": "2.0.9",
+    "npm-run-all": "4.1.5",
+    "prettier": "3.7.4",
+    "prettier-plugin-packagejson": "2.5.20",
+    "tsconfig-paths": "4.2.0",
+    "typescript": "5.9.3"
+  },
+  "engines": {
+    "node": "^24"
+  }
+}

@@ -1,0 +1,180 @@
+@import 'tailwindcss';
+
+@config "../../tailwind.config.js";
+
+/* ============================================================
+   Foundry - design tokens + primitives
+   industrial-brutalist-modern · light · restrained hazard
+   ============================================================ */
+:root {
+  --fd-concrete: #e9e7e0;
+  --fd-paper: #f6f5f1;
+  --fd-elevated: #ffffff;
+  --fd-ink: #18181b;
+  --fd-muted: #57564f;
+  --fd-hairline: #1b1b1e;
+  --fd-divider: #cdcabf;
+
+  --fd-crit: #b11226;
+  --fd-high: #c65d1e;
+  --fd-med: #b8860b;
+  --fd-low: #43677a;
+  --fd-none: #8a8a82;
+
+  --fd-haz: #e4b23c;
+  --fd-haz-ink: #1b1b1e;
+
+  --fd-shadow: 2px 2px 0 var(--fd-ink);
+}
+
+/* Monaspace Argon runs a touch large/heavy at default sizes - nudge the whole
+   page a bit smaller and lighter. Headings/labels keep their explicit weights. */
+html {
+  font-size: 15px;
+}
+body {
+  font-weight: 300;
+}
+
+/* Caution stripe (restrained: header rule + critical banners only). */
+.fd-caution {
+  height: 6px;
+  background: repeating-linear-gradient(
+    45deg,
+    var(--fd-haz-ink) 0 9px,
+    var(--fd-haz) 9px 18px
+  );
+}
+
+/* Panel: bordered, flat, near-square, stamped hard-offset shadow. */
+.fd-card {
+  background: var(--fd-paper);
+  border: 1px solid var(--fd-hairline);
+  border-radius: 2px;
+  box-shadow: var(--fd-shadow);
+}
+.fd-card--elevated {
+  background: var(--fd-elevated);
+}
+.fd-shadow {
+  box-shadow: var(--fd-shadow);
+}
+
+/* Uppercase, letter-spaced mono section/field labels (signage feel). */
+.fd-label {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--fd-muted);
+}
+
+/* Square bordered tag base; color set per-variant via inline color. */
+.fd-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  line-height: 1.5;
+  padding: 1px 7px;
+  border-radius: 2px;
+  border: 1px solid currentColor;
+  white-space: nowrap;
+}
+.fd-tag::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  background: currentColor;
+  flex: 0 0 auto;
+}
+.fd-tag--nodot::before {
+  display: none;
+}
+
+/* Breakdown bar. */
+.fd-track {
+  display: block;
+  width: 100%;
+  height: 14px;
+  background: color-mix(in srgb, var(--fd-ink) 7%, transparent);
+  border: 1px solid var(--fd-divider);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.fd-fill {
+  display: block;
+  height: 100%;
+  min-width: 2px;
+  background: var(--fd-ink);
+}
+.fd-fill--amber {
+  background: var(--fd-haz);
+}
+
+.fd-mono {
+  font-family: var(--font-mono), ui-monospace, monospace;
+}
+
+/* Dimmed input placeholders - recede vs entered text (signage feel). Covers
+   native inputs/textarea and HeroUI's select placeholder slot. */
+input::placeholder,
+textarea::placeholder {
+  color: var(--fd-muted);
+  opacity: 0.5;
+}
+/* HeroUI select placeholder. The selected-value slot lives in a `base` wrapper
+   that only gains `data-has-value="true"` once something is chosen; until then
+   the placeholder renders at full ink, so dim it to match the native input
+   placeholders above. */
+[data-slot='base']:not([data-has-value='true']) [data-slot='value'] {
+  color: var(--fd-muted);
+  opacity: 0.5;
+}
+
+/* Logo loader (LogoLoader) - the amber virus drawn as a live trace, swept by a
+   scanline. 4s loop: 0-25% trace draws in; 25-50% scanline sweeps top->bottom;
+   50-75% scanline sweeps bottom->top; 75-100% trace un-draws. The scanline
+   fades in/out (opacity only set at 33%/67% so the transform interpolates) and
+   travels `--ts-travel` (set per-size by the component). Kept global so HMR is
+   stable (a config/module-scope keyframe broke the dev server before). */
+@keyframes ts-trace {
+  0% {
+    stroke-dashoffset: 4000;
+  }
+  25% {
+    stroke-dashoffset: 0;
+  }
+  75% {
+    stroke-dashoffset: 0;
+  }
+  100% {
+    stroke-dashoffset: 4000;
+  }
+}
+@keyframes ts-scan {
+  0%,
+  25% {
+    opacity: 0;
+    transform: translateY(0);
+  }
+  33% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(var(--ts-travel, 85px));
+  }
+  67% {
+    opacity: 1;
+  }
+  75%,
+  100% {
+    opacity: 0;
+    transform: translateY(0);
+  }
+}

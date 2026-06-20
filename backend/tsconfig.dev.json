@@ -1,0 +1,15 @@
+{
+  "display": "Configuración de TypeScript para desarrollo",
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "outDir": "./dist",
+    "tsBuildInfoFile": ".tsbuildinfo.dev",
+    "incremental": true,
+    "baseUrl": "./",
+    "paths": {
+      "@/*": ["src/*"]
+    },
+    "types": ["node"]
+  },
+  "include": ["src"]
+}

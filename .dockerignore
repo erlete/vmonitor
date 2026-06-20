@@ -1,0 +1,16 @@
+.docker
+.git
+.gitignore
+.idea
+.next
+.vscode
+compose*.yml
+coverage
+dist
+docker-compose*.yml
+Dockerfile
+docs
+documentation
+node_modules
+**/node_modules
+npm-debug.log

@@ -1,0 +1,80 @@
+services:
+  # region Infrastructure Services
+
+  redisinsight:
+    ports:
+      - '3002:5540'
+    networks:
+      - ingress
+
+  bullboard:
+    networks:
+      - ingress
+    ports:
+      - '3003:3000'
+
+  # region Data Services
+
+  postgres:
+    ports:
+      - '3030:5432'
+    networks:
+      - ingress
+
+  redis-backend:
+    ports:
+      - '3031:6379'
+    networks:
+      - ingress
+
+  # region Backend Services
+
+  backend:
+    image: vmonitor/backend:dev
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: backend-dev
+      args:
+        # Install the Go toolchain so reachability call-analysis can build the
+        # call graph for Go/Rust scopes (Phase 5 reachability).
+        INSTALL_GO_TOOLCHAIN: 'true'
+    ports:
+      - '3050:3000'
+    volumes:
+      - ./backend:/app/backend
+    environment:
+      NODE_ENV: development
+      NODE_PATH: /app/node_modules
+      CHOKIDAR_USEPOLLING: 'true'
+      CHOKIDAR_INTERVAL: '300'
+      # npm/TS reachability (offline static import-graph). Enabled fleet-wide;
+      # full-source fetch is paid only by repos whose HEAD actually changed. Set
+      # NPM_REACHABILITY_REPOS to a comma-separated owner/repo allowlist to bound
+      # the rollout.
+      NPM_REACHABILITY_ENABLED: 'true'
+    networks:
+      - ingress
+    user: root
+
+  # region Frontend Services
+
+  frontend:
+    image: vmonitor/frontend:dev
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: frontend-dev
+    ports:
+      - '3060:3000'
+    volumes:
+      - ./frontend:/app/frontend
+    environment:
+      NODE_ENV: development
+      NODE_PATH: /app/node_modules
+      CHOKIDAR_USEPOLLING: true
+      CHOKIDAR_INTERVAL: 300
+      WATCHPACK_POLLING: true
+    networks:
+      - ingress
+    user: root

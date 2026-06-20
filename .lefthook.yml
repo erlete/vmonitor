@@ -1,0 +1,26 @@
+min_version: 1.10.0
+
+pre-commit:
+  fail_on_changes: 'always'
+
+  jobs:
+    - group:
+        piped: true # Evita colisiones entre fixes.
+        jobs:
+          - name: format
+            glob: '*'
+            run: npx prettier --write --cache --ignore-unknown {staged_files}
+            stage_fixed: true
+            fail_text: Algunos archivos han sido formateados por Prettier o no han superado el formateado. Revisa los cambios y vuelve a intentar el commit.
+
+pre-push:
+  fail_on_changes: 'always'
+
+  jobs:
+    - group:
+        piped: false
+
+        jobs:
+          - name: typecheck
+            run: npm run qa:compile
+            fail_text: Se han detectado errores de tipado. Revisa los errores y vuelve a intentar el push.

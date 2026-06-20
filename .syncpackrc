@@ -1,0 +1,50 @@
+{
+  "versionGroups": [
+    {
+      "label": "Workspace packages - flexible versions",
+      "packages": [
+        "**"
+      ],
+      "dependencies": [
+        "@vmonitor/**"
+      ],
+      "dependencyTypes": [
+        "dependencies",
+        "devDependencies"
+      ],
+      "pinVersion": "workspace:*"
+    },
+    {
+      "label": "Shared dependencies - exact versions",
+      "packages": [
+        "**"
+      ],
+      "dependencies": [
+        "**"
+      ],
+      "dependencyTypes": [
+        "dependencies",
+        "devDependencies",
+        "peerDependencies",
+        "optionalDependencies"
+      ],
+      "isIgnored": false
+    }
+  ],
+  "semverGroups": [
+    {
+      "label": "Use exact versions for shared dependencies",
+      "packages": [
+        "**"
+      ],
+      "dependencies": [
+        "**"
+      ],
+      "dependencyTypes": [
+        "dependencies",
+        "devDependencies"
+      ],
+      "range": ""
+    }
+  ]
+}

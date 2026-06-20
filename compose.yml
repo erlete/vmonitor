@@ -1,0 +1,196 @@
+# region Anchors
+
+x-common-service: &common-service
+  platform: linux/x86_64
+  restart: unless-stopped
+  security_opt:
+    - no-new-privileges:true
+
+services:
+  # region Infrastructure Services
+
+  redisinsight:
+    profiles: ['monitor']
+    image: redis/redisinsight:latest
+    container_name: redisinsight
+    restart: unless-stopped
+    networks:
+      - data
+    environment:
+      RI_APP_HOST: 0.0.0.0
+      RI_APP_PORT: 5540
+      RI_ACCEPT_TERMS_AND_CONDITIONS: 'true'
+
+      # Preconfigured DB connection (ID 0)
+      RI_REDIS_HOST: redis-backend
+      RI_REDIS_PORT: 6379
+      RI_REDIS_ALIAS: redis-backend
+      RI_REDIS_USERNAME: default
+      RI_REDIS_PASSWORD: ${REDIS_BACKEND_PASSWORD}
+      RI_REDIS_TLS: 'false'
+    volumes:
+      - redisinsight-data:/data
+
+  bullboard:
+    profiles: ['monitor']
+    image: venatum/bull-board:latest
+    container_name: bullboard
+    restart: unless-stopped
+    networks:
+      - data
+    environment:
+      REDIS_HOST: redis-backend
+      REDIS_PORT: '6379'
+      REDIS_PASSWORD: ${REDIS_BACKEND_PASSWORD}
+      REDIS_DB: '0'
+
+      BULL_VERSION: 'BULL'
+      BULL_PREFIX: 'bull'
+
+  # region Data Services
+
+  postgres:
+    <<: *common-service
+    image: postgres:17.7-alpine3.22
+    environment:
+      TZ: ${TZ}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}']
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 10s
+    networks:
+      - data
+
+  redis-backend:
+    <<: *common-service
+    image: redis:8-alpine
+    environment:
+      REDIS_PASSWORD: ${REDIS_BACKEND_PASSWORD}
+    command: >
+      redis-server
+      --appendonly yes
+      --appendfsync everysec
+      --requirepass "${REDIS_BACKEND_PASSWORD}"
+    volumes:
+      - redis-backend-data:/data
+    healthcheck:
+      test: ['CMD-SHELL', 'redis-cli -a $$REDIS_PASSWORD ping | grep PONG']
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    networks:
+      - data
+
+  # region Backend Services
+
+  backend:
+    <<: *common-service
+    restart: 'no'
+
+    image: vmonitor/backend:prod
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: backend-prod
+    environment:
+      TZ: ${TZ}
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+
+      BACKEND_REDIS_HOST: redis-backend
+      BACKEND_REDIS_PORT: 6379
+      REDIS_BACKEND_PASSWORD: ${REDIS_BACKEND_PASSWORD}
+
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY}
+      NODE_ENV: production
+
+      PAGINATION_CURSOR_SECRET: ${PAGINATION_CURSOR_SECRET}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis-backend:
+        condition: service_healthy
+    volumes:
+      - app-logs:/var/log/app
+      - backend-tmp:/app/backend/tmp
+    networks:
+      - backend
+      - data
+      - egress
+
+  # region Frontend Services
+
+  frontend:
+    <<: *common-service
+    image: vmonitor/frontend:prod
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: frontend-prod
+    environment:
+      TZ: ${TZ}
+      NEXT_TELEMETRY_DISABLED: 1
+
+      BACKEND_INTERNAL_BASE_URL: http://backend:3000
+
+      PAGINATION_CURSOR_SECRET: ${PAGINATION_CURSOR_SECRET}
+    depends_on:
+      backend:
+        condition: service_started
+    volumes:
+      - app-logs:/var/log/app
+    ports:
+      - '127.0.0.1:${FRONTEND_PORT:-3000}:3000'
+    networks:
+      - backend
+      - ingress
+
+volumes:
+  postgres-data:
+  redis-backend-data:
+  app-logs:
+  backend-tmp:
+  redisinsight-data:
+
+networks:
+  # region Per-category networks:
+
+  # Used by infrastructure services internal communication:
+  # infrastructure:
+  #   driver: bridge
+  #   internal: true
+
+  # Used by data services internal communication:
+  data:
+    driver: bridge
+    internal: true
+
+  # Used by backend services internal communication:
+  backend:
+    driver: bridge
+    internal: true
+
+  # Used by frontend services internal communication:
+  # frontend:  # Uncomment if frontend services need communication.
+  #   driver: bridge
+  #   internal: true
+
+  # region Per-data-direction networks:
+
+  # Used by services that receive external traffic:
+  ingress:
+    driver: bridge
+
+  # Used by services that send external traffic:
+  egress:
+    driver: bridge
