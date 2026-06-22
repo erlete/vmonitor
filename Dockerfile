@@ -37,12 +37,26 @@ RUN npm run build:prod --workspace=@vmonitor/backend
 # frontend: uses "build" script from frontend (Next.js)
 RUN npm run build --workspace=frontend
 
-# Create minimal prod bundles (install only prod deps in separate dirs)
-RUN mkdir -p /prod/backend /prod/frontend \
+# Create minimal prod bundles (install only prod deps in separate dirs).
+# /prod sits at the FS root, which only root can create; this stage otherwise
+# runs as the unprivileged node user, so pre-create it and hand it to node.
+USER root
+RUN mkdir -p /prod && chown node:node /prod
+USER node
+# Backend bundle: dist + prod-only deps. This is an isolated single-package dir
+# (the workspace-root lockfile isn't copied here), so use `npm install`, not
+# `npm ci` - the latter requires a lockfile alongside the package.json.
+RUN mkdir -p /prod/backend \
   && cp -r backend/package.json backend/dist /prod/backend/ \
-  && cp -r frontend/package.json frontend/.next /prod/frontend/ \
-  && cd /prod/backend && npm ci --omit=dev \
-  && cd /prod/frontend && npm ci --omit=dev
+  && cd /prod/backend && npm install --omit=dev --no-audit --no-fund
+# Frontend bundle: Next.js `output: 'standalone'` is already self-contained (it
+# bundles its own minimal node_modules + server), so copy that tree and add the
+# static + public assets the server serves at runtime. No npm install needed.
+RUN mkdir -p /prod/frontend \
+  && cp -r frontend/.next/standalone/. /prod/frontend/ \
+  && mkdir -p /prod/frontend/frontend/.next \
+  && cp -r frontend/.next/static /prod/frontend/frontend/.next/static \
+  && if [ -d frontend/public ]; then cp -r frontend/public /prod/frontend/frontend/public; fi
 
 # ------------------------------------------------------------
 # Backend – dev image
@@ -176,12 +190,18 @@ CMD ["npm", "run", "start:dev"]
 FROM base AS frontend-prod
 
 ENV NODE_ENV=production
+# The Next standalone server honors PORT/HOSTNAME; bind all interfaces so the
+# published 127.0.0.1:3000 host mapping actually reaches it.
+ENV PORT=3000
+ENV HOSTNAME=0.0.0.0
 WORKDIR /app
 
-# Deployed minimal bundle for frontend
+# Deployed self-contained Next.js standalone bundle
 COPY --chown=node:node --from=build /prod/frontend ./
 
 EXPOSE 3000
 
-# Uses frontend package.json "start:prod" (whatever you define there)
-CMD ["npm", "run", "start:prod"]
+# Run the standalone server directly. We bypass `npm run start:prod` on purpose:
+# its `prestart:prod` hook runs a dev-only codegen script that is not shipped in
+# the prod bundle and would crash startup.
+CMD ["node", "frontend/server.js"]

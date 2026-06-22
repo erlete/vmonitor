@@ -48,11 +48,6 @@ services:
       NODE_PATH: /app/node_modules
       CHOKIDAR_USEPOLLING: 'true'
       CHOKIDAR_INTERVAL: '300'
-      # npm/TS reachability (offline static import-graph). Enabled fleet-wide;
-      # full-source fetch is paid only by repos whose HEAD actually changed. Set
-      # NPM_REACHABILITY_REPOS to a comma-separated owner/repo allowlist to bound
-      # the rollout.
-      NPM_REACHABILITY_ENABLED: 'true'
     networks:
       - ingress
     user: root

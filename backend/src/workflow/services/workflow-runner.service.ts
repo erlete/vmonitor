@@ -8,10 +8,7 @@ import { RepositoryEntity } from '@/repository/entities/repository.entity';
 import { RepositoryArchiveService } from '@/repository/services/repository-archive.service';
 import {
   goRustReachabilityLockfiles,
-  npmReachabilityEnabled,
   npmReachabilityLockfiles,
-  npmReachabilityRepoAllowed,
-  reachabilityEnabled,
 } from '@/vulnerability/constants/reachability.constants';
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -545,7 +542,7 @@ export class WorkflowRunnerService implements OnModuleInit {
         );
         if (ok) {
           if (
-            await this.shouldUpgradeToFullSource(workspacePath, owner, repoName)
+            await this.shouldUpgradeToFullSource(workspacePath)
           ) {
             this.logger.log(
               `Reachability: fetching full source for ${owner}/${repoName}@${sha}`,
@@ -640,30 +637,19 @@ export class WorkflowRunnerService implements OnModuleInit {
    * reachability analyzer has the module source it needs.
    *
    * @remarks
-   * Go/Rust (osv-scanner call-analysis) upgrade whenever a capable manifest is
-   * present. npm/TS (cdxgen+atom) is an independent switch and is bounded to an
-   * allowlist of repos, so a fleet-wide audit sync never pays the full-source +
-   * atom cost on every repo.
+   * Reachability is unconditional and native. Go/Rust (osv-scanner
+   * call-analysis) and npm/TS (in-process import-graph analysis) both need the
+   * full module source, so we upgrade whenever any reachability-capable manifest
+   * is present - no flag, no allowlist.
    */
   private async shouldUpgradeToFullSource(
     workspacePath: string,
-    owner: string,
-    repoName: string,
   ): Promise<boolean> {
-    if (
-      reachabilityEnabled() &&
-      (await this.hasAnyManifest(workspacePath, goRustReachabilityLockfiles()))
-    ) {
-      return true;
-    }
-    if (
-      npmReachabilityEnabled() &&
-      npmReachabilityRepoAllowed(`${owner}/${repoName}`) &&
-      (await this.hasAnyManifest(workspacePath, npmReachabilityLockfiles()))
-    ) {
-      return true;
-    }
-    return false;
+    const reachabilityManifests = [
+      ...goRustReachabilityLockfiles(),
+      ...npmReachabilityLockfiles(),
+    ];
+    return this.hasAnyManifest(workspacePath, reachabilityManifests);
   }
 
   /**

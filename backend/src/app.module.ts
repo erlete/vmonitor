@@ -9,6 +9,7 @@ import { AuditLogService } from './common/services/logging.service';
 import { GithubModule } from './github/github.module';
 import { setupPostgresTypeOrmConfig } from './lib/postgres';
 import { RepositoryModule } from './repository/repository.module';
+import { StatusModule } from './status/status.module';
 import { WorkflowModule } from './workflow/workflow.module';
 
 @Module({
@@ -45,6 +46,7 @@ import { WorkflowModule } from './workflow/workflow.module';
     GithubModule,
     RepositoryModule,
     WorkflowModule,
+    StatusModule,
   ],
   providers: [Reflector, AuditLogService],
 })

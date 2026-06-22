@@ -5,6 +5,7 @@ import {
   SectionLabel,
   Tag,
 } from '@/components/foundry';
+import { DashboardAutoRefresh } from '@/components/dashboard-auto-refresh';
 import { backendClient } from '@/lib/backend/client';
 import type { BackendDto } from '@/types/backend';
 import Link from 'next/link';
@@ -118,6 +119,7 @@ export default async function HomePage() {
 
   return (
     <div className="w-full max-w-7xl mx-auto px-5 pb-16">
+      <DashboardAutoRefresh />
       <header className="pt-2">
         <h1 className="text-3xl font-extrabold tracking-tight">Security</h1>
         <p className="text-[var(--fd-muted)] text-sm mt-1">

@@ -113,6 +113,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * System status snapshot
+         * @description Live engine state: queue health, OSV index build/freshness, scan activity, reachability pass, and GitHub sync. No result counts.
+         */
+        get: operations["StatusController_getStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/vulnerabilities": {
         parameters: {
             query?: never;
@@ -638,6 +658,55 @@ export interface components {
             payload: {
                 [key: string]: unknown;
             };
+        };
+        QueueStatusDto: {
+            waiting: number;
+            active: number;
+            completed: number;
+            failed: number;
+            delayed: number;
+            /** @description Worker concurrency. */
+            concurrency: number;
+        };
+        OsvIndexStageDto: {
+            ecosystem: string;
+            /** @description downloading|ingesting (live build) or fresh|stale|missing (from snapshot). */
+            phase: string;
+            count: number | null;
+            total: number | null;
+            ratePerSec: number | null;
+            etaSeconds: number | null;
+            /** Format: date-time */
+            builtAt: string | null;
+        };
+        ScanStageDto: {
+            running: number;
+            queued: number;
+            succeeded: number;
+            failed: number;
+        };
+        ReachabilityStageDto: {
+            /** @description Findings with a verdict (reachability != unknown). */
+            analyzed: number;
+            total: number;
+            /** @description Verdicts/sec while a pass is active. */
+            ratePerSec: number | null;
+        };
+        SyncStageDto: {
+            repositories: number;
+            installations: number;
+            apps: number;
+            /** @description True while any workflow run is active. */
+            auditRunnerActive: boolean;
+        };
+        StatusSnapshotDto: {
+            /** Format: date-time */
+            sampledAt: string;
+            queue: components["schemas"]["QueueStatusDto"];
+            osvIndex: components["schemas"]["OsvIndexStageDto"][];
+            scan: components["schemas"]["ScanStageDto"];
+            reachability: components["schemas"]["ReachabilityStageDto"];
+            sync: components["schemas"]["SyncStageDto"];
         };
         VulnerabilityClusterDto: {
             /** Format: uuid */
@@ -1630,6 +1699,25 @@ export interface operations {
                             total?: number | null;
                         };
                     };
+                };
+            };
+        };
+    };
+    StatusController_getStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatusSnapshotDto"];
                 };
             };
         };

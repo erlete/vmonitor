@@ -10,6 +10,7 @@ export const siteConfig = {
     { label: 'Environments', href: '/environments' },
     { label: 'Repositories', href: '/repositories' },
     { label: 'GitHub Apps', href: '/github-apps' },
+    { label: 'Status', href: '/status' },
   ],
   navMenuItems: [
     { label: 'Dashboard', href: '/' },
@@ -19,5 +20,6 @@ export const siteConfig = {
     { label: 'Environments', href: '/environments' },
     { label: 'Repositories', href: '/repositories' },
     { label: 'GitHub Apps', href: '/github-apps' },
+    { label: 'Status', href: '/status' },
   ],
 };

@@ -8,4 +8,4 @@
  *
  * @default 5
  */
-export const MAX_CONCURRENT_WORKFLOW_RUNS = 5;
+export const MAX_CONCURRENT_WORKFLOW_RUNS = 16;

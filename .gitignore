@@ -289,3 +289,9 @@ $RECYCLE.BIN/
 *.lnk
 
 # End of https://www.toptal.com/developers/gitignore/api/windows,macos,linux,node,nextjs,visualstudiocode
+
+# Local tooling / agent artifacts (never committed)
+.superpowers/
+.playwright-mcp/
+.serena/
+docs/superpowers/
